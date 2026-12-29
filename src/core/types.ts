@@ -12,6 +12,18 @@ export interface TypeSchemas {
     file?: z.ZodFile | false;
 }
 
+/**
+ * Options that change how a JSON Schema is converted.
+ */
+export interface ConversionOptions {
+    /**
+     * Reject strings that don't match their schema's `format`. Off by
+     * default, because JSON Schema draft 2020-12 treats `format` as an
+     * annotation. Formats this library doesn't know are always ignored.
+     */
+    validateFormats?: boolean;
+}
+
 export interface PrimitiveHandler {
     apply(types: TypeSchemas, schema: JSONSchema.BaseSchema): void;
 }

@@ -126,21 +126,23 @@ try {
 
 ## API Reference
 
-### `convertJsonSchemaToZod(schema)`
+### `convertJsonSchemaToZod(schema, options?)`
 
 Converts a JSON Schema object to a complete Zod schema.
 
 - **Parameters**:
   - `schema` (Object): A JSON Schema object
+  - `options` (Object, optional): See [Conversion Options](#conversion-options)
 - **Returns**:
   - A Zod schema that validates according to the JSON Schema
 
-### `jsonSchemaObjectToZodRawShape(schema)`
+### `jsonSchemaObjectToZodRawShape(schema, options?)`
 
 Extracts the object properties from a JSON Schema object into a Zod raw shape. This is useful when you want to combine the properties with other Zod object configurations.
 
 - **Parameters**:
   - `schema` (Object): A JSON Schema object that should have a `properties` field
+  - `options` (Object, optional): See [Conversion Options](#conversion-options)
 - **Returns**:
   - A `ZodRawShape` object that can be used with `z.object()`
 
@@ -171,6 +173,22 @@ const customSchema = z.object({
 });
 ```
 
+### Conversion Options
+
+#### `validateFormats`
+
+JSON Schema draft 2020-12 treats `format` as an annotation, so by default a string that doesn't match its `format` is still valid. Set `validateFormats: true` to reject it:
+
+```typescript
+const schema = { type: "string", format: "date" };
+
+convertJsonSchemaToZod(schema).safeParse("nope").success; // true
+convertJsonSchemaToZod(schema, { validateFormats: true })
+  .safeParse("nope").success; // false
+```
+
+The enforced formats are `date`, `date-time`, `duration`, `email`, `hostname`, `ipv4`, `ipv6`, `uri`, and `uuid`. Any other format, including `time`, is ignored.
+
 ## Supported JSON Schema Features
 
 This library provides comprehensive support for JSON Schema Draft 2020-12 features with **100% code coverage** and extensive test validation against the official JSON Schema Test Suite.
@@ -188,6 +206,7 @@ This library provides comprehensive support for JSON Schema Draft 2020-12 featur
 - `minLength` - Minimum string length (Unicode grapheme-aware)
 - `maxLength` - Maximum string length (Unicode grapheme-aware)
 - `pattern` - Regular expression pattern matching
+- `format` - Annotation only, unless [`validateFormats`](#validateformats) is set
 
 **Unicode Support**: String length validation correctly counts Unicode grapheme clusters (user-perceived characters) rather than UTF-16 code units, ensuring proper validation of emoji and international text.
 
@@ -285,6 +304,7 @@ Beyond the unsupported keywords above, supported features have some known gaps:
 - **`$dynamicRef` is resolved statically**: Dynamic scoping is not implemented; `$dynamicRef` behaves like `$ref` (and `$dynamicAnchor` like `$anchor`), which matches the spec whenever the dynamic anchor is bookended in the same schema resource.
 - **Degenerate reference cycles**: Reference chains that lead back to themselves without making progress on the data are dropped (treated as unresolvable) when the cycle consists purely of `$ref`/`$dynamicRef` edges. Cycles that pass through applicators that don't consume data (e.g. `not` or `allOf`) are not detected and will recurse at validation time.
 - **Deeply recursive data**: Validating recursive schemas against deeply nested data (on the order of a few hundred nesting levels, engine-dependent) can exhaust the JavaScript call stack.
+- **`validateFormats` follows Zod's checks**: A `date-time` with a leap second or a lowercase `t`/`z` is rejected, and so is an `email` with an IPv6 address literal, although all are valid. An `email` with an out-of-range IPv4 address literal is accepted.
 - **`unevaluatedProperties` is ignored**: In particular, discriminated unions whose `oneOf` variants differ only by `unevaluatedProperties: false` will not reject inputs that mix properties from different variants. Declaring `required` properties in each variant makes the variants distinguishable instead.
 
 ## Standards Compliance

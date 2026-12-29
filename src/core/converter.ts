@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import type { JSONSchema } from "zod/v4/core";
-import { PrimitiveHandler, RefinementHandler, TypeSchemas } from "./types";
+import { ConversionOptions, PrimitiveHandler, RefinementHandler, TypeSchemas } from "./types";
 import { NON_CONSTRAINT_KEYS, runConversion } from "./refs";
 
 // Import primitive handlers
@@ -8,6 +8,7 @@ import { TypeHandler } from "../handlers/primitive/type";
 import { ConstHandler } from "../handlers/primitive/const";
 import { EnumHandler } from "../handlers/primitive/enum";
 import { FileHandler } from "../handlers/primitive/file";
+import { FormatHandler } from "../handlers/primitive/format";
 import {
     ImplicitStringHandler,
     MinLengthHandler,
@@ -69,6 +70,7 @@ const primitiveHandlers: PrimitiveHandler[] = [
     new MinLengthHandler(),
     new MaxLengthHandler(),
     new PatternHandler(),
+    new FormatHandler(),
 
     // Number constraints
     new MinimumHandler(),
@@ -127,9 +129,15 @@ const refinementHandlers: RefinementHandler[] = [
 
 /**
  * Converts a JSON Schema object to a Zod schema using the two-phase architecture
+ * @param schema The JSON Schema to convert
+ * @param options Conversion options
+ * @returns The converted Zod schema
  */
-export function convertJsonSchemaToZod(schema: JSONSchema.BaseSchema | boolean): z.ZodTypeAny {
-    return runConversion(schema, convertSchemaNode);
+export function convertJsonSchemaToZod(
+    schema: JSONSchema.BaseSchema | boolean,
+    options?: ConversionOptions,
+): z.ZodTypeAny {
+    return runConversion(schema, convertSchemaNode, options);
 }
 
 /**

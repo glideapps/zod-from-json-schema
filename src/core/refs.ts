@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import type { JSONSchema } from "zod/v4/core";
+import type { ConversionOptions } from "./types";
 
 /**
  * A function that converts a single JSON Schema node to a Zod schema.
@@ -74,6 +75,7 @@ interface ConversionContext {
     memo: Map<unknown, z.ZodTypeAny>;
     inFlight: Set<object>;
     convert: ConvertFunction;
+    options: ConversionOptions;
 }
 
 let activeContext: ConversionContext | undefined;
@@ -315,9 +317,14 @@ function deferredSchema(memo: Map<unknown, z.ZodTypeAny>, node: object): z.ZodTy
  * document is analyzed, memoized, and reference-resolvable.
  * @param schema The schema (or subschema, for nested calls) to convert
  * @param convert The context-free single-node conversion function
+ * @param options Conversion options; nested calls use the outermost call's
  * @returns The converted Zod schema
  */
-export function runConversion(schema: JSONSchema.BaseSchema | boolean, convert: ConvertFunction): z.ZodTypeAny {
+export function runConversion(
+    schema: JSONSchema.BaseSchema | boolean,
+    convert: ConvertFunction,
+    options: ConversionOptions = {},
+): z.ZodTypeAny {
     if (activeContext !== undefined) {
         return convertMemoized(activeContext, schema);
     }
@@ -327,6 +334,7 @@ export function runConversion(schema: JSONSchema.BaseSchema | boolean, convert: 
         memo: new Map(),
         inFlight: new Set(),
         convert,
+        options,
     };
     activeContext = context;
     try {
@@ -334,6 +342,13 @@ export function runConversion(schema: JSONSchema.BaseSchema | boolean, convert: 
     } finally {
         activeContext = undefined;
     }
+}
+
+/**
+ * Whether the conversion in progress enforces the `format` keyword.
+ */
+export function shouldValidateFormats(): boolean {
+    return activeContext?.options.validateFormats === true;
 }
 
 /**
